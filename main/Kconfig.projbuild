@@ -1,0 +1,95 @@
+menu "USB Cam + Serial Bridge"
+
+    menu "Wi-Fi"
+        config BRIDGE_WIFI_SSID
+            string "Wi-Fi SSID"
+            default ""
+            help
+                SSID of the network to join. Leave empty to start an access point instead.
+
+        config BRIDGE_WIFI_PASSWORD
+            string "Wi-Fi password"
+            default ""
+
+        config BRIDGE_HOSTNAME
+            string "Hostname (DHCP + mDNS)"
+            default "usbcam"
+            help
+                Device is reachable as <hostname>.local via mDNS.
+
+        config BRIDGE_AP_PASSWORD
+            string "Fallback AP password (min. 8 chars, empty = open)"
+            default "usbbridge"
+            help
+                Used only when no SSID is configured. The AP SSID equals the hostname.
+    endmenu
+
+    menu "Camera (UVC / MJPEG)"
+        config BRIDGE_CAM_WIDTH
+            int "Preferred width"
+            default 640
+
+        config BRIDGE_CAM_HEIGHT
+            int "Preferred height"
+            default 480
+
+        config BRIDGE_CAM_FPS
+            int "Preferred FPS (0 = camera default)"
+            default 15
+
+        config BRIDGE_CAM_FRAME_BUF_KB
+            int "Max. JPEG frame size in KiB (per buffer, in PSRAM)"
+            default 256
+            range 32 2048
+
+        config BRIDGE_HTTP_PORT
+            int "HTTP port"
+            default 80
+
+        config BRIDGE_HTTP_MAX_CLIENTS
+            int "Max. simultaneous HTTP clients"
+            default 4
+            range 1 8
+    endmenu
+
+    menu "Serial (USB CDC-ACM -> TCP)"
+        config BRIDGE_SERIAL_TCP_PORT
+            int "TCP port"
+            default 23
+
+        config BRIDGE_SERIAL_MAX_CLIENTS
+            int "Max. simultaneous TCP clients"
+            default 2
+            range 1 4
+            help
+                Device output is sent to all clients; input from any client goes to the device.
+
+        config BRIDGE_SERIAL_BAUD
+            int "Baud rate (line coding sent to the device)"
+            default 115200
+
+        config BRIDGE_SERIAL_DTR
+            bool "Assert DTR after opening"
+            default y
+
+        config BRIDGE_SERIAL_RTS
+            bool "Assert RTS after opening"
+            default y
+
+        config BRIDGE_SERIAL_TELNET
+            bool "Telnet mode (strip IAC sequences, escape 0xFF)"
+            default n
+            help
+                Off = raw TCP socket (for socat, ser2net-style raw, LightBurn, OctoPrint ...).
+                On  = filter telnet protocol bytes so a plain `telnet` client works cleanly.
+
+        config BRIDGE_SERIAL_VID
+            hex "Restrict to USB VID (0 = any CDC-ACM device)"
+            default 0x0
+
+        config BRIDGE_SERIAL_PID
+            hex "Restrict to USB PID (0 = any)"
+            default 0x0
+    endmenu
+
+endmenu

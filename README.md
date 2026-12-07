@@ -1,0 +1,65 @@
+# ESP32-S3 USB Cam + Serial Bridge
+
+ESP-IDF firmware that turns an ESP32-S3 into a USB host for:
+
+| USB device | Exposed on the network as |
+|---|---|
+| UVC webcam (MJPEG) | `http://<host>/stream` (MJPEG, multipart/x-mixed-replace), `/snapshot`, viewer page at `/` |
+| USB serial device (CDC-ACM or CH340/CH341) | raw TCP socket (or telnet) on port `23` |
+
+Both devices can be connected directly or through a USB hub (multi-level hubs work too). If they are plugged in or replugged in any order, the firmware detects and reconnects them automatically.
+
+📖 **Step-by-step guide covering wiring, setup, flashing, client examples and troubleshooting: [docs/USAGE.md](docs/USAGE.md)**
+
+## Build
+
+Requires **ESP-IDF ≥ 5.4** (tested with 5.5). The managed components (`usb_host_uvc`, `usb_host_cdc_acm`, `usb_host_ch34x_vcp`, `mdns`) are downloaded automatically.
+
+```bash
+idf.py set-target esp32s3
+idf.py menuconfig        # "USB Cam + Serial Bridge" -> Wi-Fi SSID/password etc.
+idf.py build flash monitor
+```
+
+If no SSID is set, the board starts its own access point (`usbcam` / `usbbridge`, http://192.168.4.1).
+
+### Important `menuconfig` / `sdkconfig.defaults` points
+- **PSRAM** is required. The defaults use **Octal PSRAM** (N8R8/N16R8 modules). For Quad-PSRAM modules (e.g. N8R2), change `CONFIG_SPIRAM_MODE_OCT` to `CONFIG_SPIRAM_MODE_QUAD`.
+- Hub support: `CONFIG_USB_HOST_HUBS_SUPPORTED=y` (already set).
+- After you change `sdkconfig.defaults`, delete `sdkconfig` so the new defaults take effect.
+
+## Usage
+
+```bash
+# video
+open http://usbcam.local/            # viewer + status
+ffplay http://usbcam.local/stream
+curl -o shot.jpg http://usbcam.local/snapshot
+curl http://usbcam.local/status      # JSON
+
+# serial
+nc usbcam.local 23
+socat -d pty,link=/tmp/ttyLaser,raw,echo=0 tcp:usbcam.local:23   # virtual local serial port
+```
+LightBurn / OctoPrint and similar tools can use the raw TCP port directly. To use a plain `telnet` client instead, enable *Telnet mode*. It filters out telnet protocol bytes.
+
+## Settings (menuconfig → "USB Cam + Serial Bridge")
+- Camera: preferred resolution/FPS (falls back to the closest MJPEG mode that the camera supports), max. JPEG size per buffer, HTTP port, max. HTTP clients
+- Serial: TCP port, baud rate (sent as CDC line coding), DTR/RTS, telnet mode, optional VID/PID filter, max. TCP clients (the device output is sent to all clients)
+
+## Hardware notes
+- Use the S3's **native USB OTG port** (GPIO19/20). On DevKitC boards, this is the port labelled "USB". Not "UART".
+- **VBUS 5 V is not supplied** by most S3 dev boards on the OTG port. Power the hub with its own supply, or feed 5 V to the VBUS of the USB-A/OTG adapter. Webcams draw 150–500 mA.
+- The ESP32-S3 is **USB 1.1 Full-Speed (12 Mbit/s)**. The webcam must support Full-Speed isochronous streaming. Many cheap UVC cams do, usually at ≤ 640×480 MJPEG. Some HD webcams only enumerate at High-Speed and do not stream on Full-Speed. A USB 2.0 hub runs at Full-Speed then, so bandwidth is shared between camera and serial. The serial traffic is negligible.
+- Supported serial devices: **CDC-ACM** (class 0x02, e.g. native USB on STM32/RP2040/ESP32-S2/S3, Arduino Leonardo, CH343/CH9102) and **WCH CH340/CH341** (VID 1A86, PID 7522/7523/5523). CP210x and FTDI would need `usb_host_cp210x_vcp` / `usb_host_ftdi_vcp`. `idf.py monitor` logs the VID:PID of every device it detects.
+- The CH34x driver selects the chip by VID/PID, not by USB address. With two identical CH340s behind a hub, it uses the first one it finds.
+
+## Architecture
+```
+usb_lib task ── USB host library (enumeration, hubs)
+ ├─ UVC driver  ──frame_cb──> frame_pool (N ref-counted PSRAM buffers, newest frame wins)
+ │                                └──> HTTP client tasks (one per connection) /stream /snapshot
+ └─ CDC driver  ──rx_cb──> stream buffer ──> broadcast task ──> all TCP clients
+                <──tx_blocking── TCP client tasks
+```
+Slow network clients skip frames and never block USB transfers.
