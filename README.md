@@ -69,3 +69,10 @@ usb_lib task ── USB host library (enumeration, hubs)
                 <──tx_blocking── TCP client tasks
 ```
 Slow network clients skip frames and never block USB transfers.
+
+## License
+Copyright (C) 2026 Jan Böhmer
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE).
+
+The ESP-IDF framework and the Espressif managed components it downloads are licensed separately (Apache 2.0).
