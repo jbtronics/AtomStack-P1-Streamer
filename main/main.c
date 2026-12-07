@@ -19,6 +19,7 @@ void app_main(void)
     }
     ESP_ERROR_CHECK(err);
 
+    status_led_start(); /* white = booting */
     ESP_ERROR_CHECK(frame_pool_init(CONFIG_BRIDGE_HTTP_MAX_CLIENTS + 2,
                                     (size_t)CONFIG_BRIDGE_CAM_FRAME_BUF_KB * 1024));
     ESP_ERROR_CHECK(wifi_start());

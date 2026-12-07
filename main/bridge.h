@@ -26,6 +26,11 @@
 /* ---------- wifi.c ---------- */
 esp_err_t wifi_start(void);
 void wifi_get_ip_str(char *buf, size_t len);
+bool wifi_is_connected(void);   /* station mode: has an IP */
+bool wifi_is_ap_mode(void);     /* no SSID configured, running own AP */
+
+/* ---------- status_led.c ---------- */
+esp_err_t status_led_start(void);
 
 /* ---------- usb_host_mgr.c ---------- */
 esp_err_t usb_host_mgr_start(void);

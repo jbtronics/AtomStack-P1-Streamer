@@ -8,6 +8,7 @@ This guide takes you from a bare ESP32-S3 board to a running webcam stream and a
 - [4. Configure the firmware](#4-configure-the-firmware)
 - [5. Build and flash](#5-build-and-flash)
 - [6. First start](#6-first-start)
+  - [Status LED](#status-led)
 - [7. Using the camera stream](#7-using-the-camera-stream)
 - [8. Using the serial port](#8-using-the-serial-port)
 - [9. Status endpoint reference](#9-status-endpoint-reference)
@@ -122,6 +123,14 @@ Open **"USB Cam + Serial Bridge"**. Move with the arrow keys, select with Enter,
 | Telnet mode | off | **Off:** raw byte stream (for tools and scripts). **On:** removes telnet control sequences, for a plain `telnet` client. |
 | Restrict to VID / PID | 0 / 0 | `0` = accept any supported serial device. Set these if several serial devices are connected. |
 
+### Status LED
+
+| Option | Default | Description |
+|---|---|---|
+| Show status on an addressable RGB LED | on | Uses the onboard WS2812 LED. See [Status LED](#status-led) for what the colors mean. |
+| LED data GPIO | 48 | ESP32-S3-DevKitC-1 **v1.0 and most clones: 48**. DevKitC-1 **v1.1: 38**. For other boards, check the schematic. |
+| Brightness | 24 | 1–255. These LEDs are very bright at full power. |
+
 ### Hardware settings in `sdkconfig.defaults`
 
 - **PSRAM type:** the default is octal PSRAM (`N8R8`, `N16R8`). For quad PSRAM modules (`N8R2`, `N4R2`), replace `CONFIG_SPIRAM_MODE_OCT=y` with `CONFIG_SPIRAM_MODE_QUAD=y`.
@@ -163,6 +172,7 @@ esptool --chip esp32s3 -p COM5 write_flash "@flash_args"
 In `idf.py monitor`, a normal start looks like this (abbreviated):
 
 ```
+I led: Status LED on GPIO48
 I frame_pool: 6 frame buffers x 256 KiB in PSRAM
 I wifi: Connecting to "MyNetwork"
 I usb_host: USB host running (hub support enabled)
@@ -190,6 +200,33 @@ You can plug and unplug devices at any time and in any order. The firmware picks
 - `http://usbcam.local/`. mDNS works out of the box on macOS, Linux (Avahi) and Windows 10+.
 - If mDNS doesn't resolve, use the IP from the `Got IP` log line or from your router's DHCP list.
 - In access point mode (no SSID configured), join the Wi-Fi `usbcam` with password `usbbridge` and open `http://192.168.4.1/`.
+
+### Status LED
+
+The onboard RGB LED shows the state at a glance. The **color** shows which USB devices are connected. The **pattern** shows the network state.
+
+| Color | USB devices |
+|---|---|
+| 🔴 red | none |
+| 🔵 blue | camera only |
+| 🟡 yellow | serial device only |
+| 🟢 green | camera **and** serial device |
+
+| Pattern | Network |
+|---|---|
+| steady | connected to Wi-Fi |
+| blinking once per second | connecting to Wi-Fi (not connected) |
+| steady with a brief dark blink every 2 s | running its own access point (no Wi-Fi configured) |
+
+| Other | Meaning |
+|---|---|
+| white | booting |
+| short white flash | serial data passing through the bridge (either direction) |
+
+Examples:
+- **Steady green:** everything is working.
+- **Blinking red:** no Wi-Fi yet and no USB devices detected.
+- **Steady blue:** online and the camera works, but no serial device was detected.
 
 ## 7. Using the camera stream
 
@@ -321,6 +358,9 @@ print(port.read(200).decode(errors="replace"))
 |---|---|
 | Nothing happens when devices are plugged in | No 5 V on the OTG port. Use a self-powered hub or feed VBUS ([Wiring](#2-wiring)). Check that the device is on the **"USB"** port, not the "UART" port. |
 | Works without hub, not with hub | Make sure the build has hub support: the log should say `USB host running (hub support enabled)`. If not, delete `sdkconfig` and rebuild. Try another hub; some cheap hubs misbehave. |
+| LED stays dark | Wrong LED GPIO. Try **38** instead of 48 (menuconfig → *Status LED*). The log shows `LED init on GPIO.. failed` if the LED driver couldn't start. |
+| LED blinks and log shows `Disconnected, reason 201` | The board can't find the Wi-Fi network. Check the exact spelling (it's case-sensitive). The network must be **2.4 GHz**; the ESP32 can't use 5 GHz. Hidden networks aren't supported. |
+| `Disconnected, reason 15 / 204 / 202` | Authentication failed. The Wi-Fi password is probably wrong. |
 | `No PSRAM for frame buffer` or boot loop at start | Wrong PSRAM mode (octal vs quad) or board without PSRAM. See [section 4](#hardware-settings-in-sdkconfigdefaults). |
 | `Camera offers no MJPEG mode` | The camera only sends uncompressed or H.264 video. Use another camera. |
 | Every `Trying MJPEG ...` ends in `failed` | The camera can't stream at USB Full-Speed, or needs more bandwidth than is available. Lower the resolution/FPS, or try another camera. |

@@ -10,18 +10,45 @@
 
 static const char *TAG = "wifi";
 static esp_netif_t *s_netif;
+static volatile bool s_connected;
+static volatile bool s_ap_mode;
 
 static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
         esp_wifi_connect();
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
-        ESP_LOGW(TAG, "Disconnected, reconnecting...");
+        s_connected = false;
+        const wifi_event_sta_disconnected_t *d = (const wifi_event_sta_disconnected_t *)data;
+        const char *hint = "";
+        switch (d->reason) {
+        case WIFI_REASON_NO_AP_FOUND:
+            hint = " (SSID not found - wrong name, or 5 GHz only? ESP32 is 2.4 GHz only)";
+            break;
+        case WIFI_REASON_NO_AP_FOUND_W_COMPATIBLE_SECURITY:
+        case WIFI_REASON_NO_AP_FOUND_IN_AUTHMODE_THRESHOLD:
+            hint = " (AP found but security mode not compatible)";
+            break;
+        case WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT:
+        case WIFI_REASON_HANDSHAKE_TIMEOUT:
+        case WIFI_REASON_AUTH_FAIL:
+        case WIFI_REASON_MIC_FAILURE:
+            hint = " (authentication failed - wrong password?)";
+            break;
+        case WIFI_REASON_ASSOC_FAIL:
+        case WIFI_REASON_CONNECTION_FAIL:
+            hint = " (association failed)";
+            break;
+        default:
+            break;
+        }
+        ESP_LOGW(TAG, "Disconnected, reason %d%s, RSSI %d - reconnecting...", d->reason, hint, d->rssi);
         vTaskDelay(pdMS_TO_TICKS(1000));
         esp_wifi_connect();
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
         const ip_event_got_ip_t *e = (const ip_event_got_ip_t *)data;
         ESP_LOGI(TAG, "Got IP " IPSTR, IP2STR(&e->ip_info.ip));
+        s_connected = true;
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_AP_STACONNECTED) {
         ESP_LOGI(TAG, "Station joined AP");
     }
@@ -70,6 +97,7 @@ esp_err_t wifi_start(void)
         cfg.ap.authmode = strlen(CONFIG_BRIDGE_AP_PASSWORD) >= 8 ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
         cfg.ap.max_connection = 4;
         cfg.ap.channel = 6;
+        s_ap_mode = true;
         ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
         ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &cfg));
         ESP_LOGW(TAG, "No SSID configured - started AP \"%s\" (http://192.168.4.1)", CONFIG_BRIDGE_HOSTNAME);
@@ -87,4 +115,14 @@ void wifi_get_ip_str(char *buf, size_t len)
         esp_netif_get_ip_info(s_netif, &ip);
     }
     snprintf(buf, len, IPSTR, IP2STR(&ip.ip));
+}
+
+bool wifi_is_connected(void)
+{
+    return s_connected;
+}
+
+bool wifi_is_ap_mode(void)
+{
+    return s_ap_mode;
 }

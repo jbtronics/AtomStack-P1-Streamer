@@ -92,4 +92,23 @@ menu "USB Cam + Serial Bridge"
             default 0x0
     endmenu
 
+    menu "Status LED"
+        config BRIDGE_LED_ENABLE
+            bool "Show status on an addressable RGB LED (WS2812)"
+            default y
+
+        config BRIDGE_LED_GPIO
+            int "LED data GPIO"
+            depends on BRIDGE_LED_ENABLE
+            default 48
+            help
+                ESP32-S3-DevKitC-1 v1.0 and most clones: GPIO48. DevKitC-1 v1.1: GPIO38.
+
+        config BRIDGE_LED_BRIGHTNESS
+            int "Brightness (1-255)"
+            depends on BRIDGE_LED_ENABLE
+            range 1 255
+            default 24
+    endmenu
+
 endmenu

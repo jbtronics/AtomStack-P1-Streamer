@@ -3,4 +3,5 @@ dependencies:
   espressif/usb_host_uvc: "^2.6.0"
   espressif/usb_host_cdc_acm: "^2.4.0"
   espressif/mdns: "^1.8.0"
+  espressif/led_strip: "^3.0.0"
   espressif/usb_host_ch34x_vcp: "^2.2.1"
