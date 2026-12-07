@@ -2,6 +2,8 @@
 
 This guide takes you from a bare ESP32-S3 board to a running webcam stream and a serial port you can reach over the network.
 
+> **Designed for the Atomstack P1 laser.** The defaults (460800 baud, CH340 serial, 1280×720 camera) match it. Other GRBL-style lasers work too, but you need to **change the baud rate** to match your controller (many use 115200). Set it in `idf.py menuconfig` → *USB Cam + Serial Bridge → Serial → Baud rate*.
+
 - [1. What you need](#1-what-you-need)
 - [2. Wiring](#2-wiring)
 - [3. Install ESP-IDF](#3-install-esp-idf)
@@ -106,7 +108,7 @@ Open **"USB Cam + Serial Bridge"**. Move with the arrow keys, select with Enter,
 
 | Option | Default | Description |
 |---|---|---|
-| Preferred width / height | 640 × 480 | Uses this mode if the camera supports it. Otherwise it uses the largest smaller MJPEG mode, then larger ones. |
+| Preferred width / height | 1280 × 720 | Uses this mode if the camera supports it. Otherwise it uses the largest smaller MJPEG mode, then larger ones. |
 | Preferred FPS | 15 | Uses the closest rate the camera supports. `0` = camera default. |
 | Max. JPEG frame size (KiB) | 256 | Size of each frame buffer in PSRAM. Raise it if the log says *"Frame too large"*. |
 | HTTP port | 80 | |
@@ -118,7 +120,7 @@ Open **"USB Cam + Serial Bridge"**. Move with the arrow keys, select with Enter,
 |---|---|---|
 | TCP port | 23 | |
 | Max. simultaneous TCP clients | 2 | Every client receives all device output. Input from any client is sent to the device. |
-| Baud rate | 115200 | Sent to the device when it is opened. Irrelevant for native-USB CDC devices. It **must match** the device behind a CH340. |
+| Baud rate | 460800 | Matches the Atomstack P1. **For other lasers, set your controller's baud rate** (often 115200; when the laser is connected directly to a PC, LightBurn shows the rate that works). Irrelevant for native-USB CDC devices. |
 | Assert DTR / RTS | on / on | Many CDC devices only send data while DTR is set. On boards with auto-reset (Arduino-style), raising DTR **resets the board once** when the port is opened. |
 | Telnet mode | off | **Off:** raw byte stream (for tools and scripts). **On:** removes telnet control sequences, for a plain `telnet` client. |
 | Restrict to VID / PID | 0 / 0 | `0` = accept any supported serial device. Set these if several serial devices are connected. |
@@ -188,10 +190,10 @@ When you plug in the devices:
 I camera: UVC device at addr 2 (stream 0, 7 modes)
 I camera:   MJPEG 1280x720 (default 30.0 fps)
 I camera:   MJPEG 640x480 (default 30.0 fps)
-I camera: Trying MJPEG 640x480 @ 15.0 fps
-I camera: Streaming 640x480
+I camera: Trying MJPEG 1280x720 @ 15.0 fps
+I camera: Streaming 1280x720
 I serial: CH34x device 1A86:7523 at addr 3, interface 0
-I serial: Serial device ready (115200 baud)
+I serial: Serial device ready (460800 baud)
 ```
 
 You can plug and unplug devices at any time and in any order. The firmware picks them up again automatically.
@@ -310,7 +312,7 @@ print(port.read(200).decode(errors="replace"))
 
 1. **Devices → Create Manually → GRBL**
 2. Connection type **Ethernet/TCP**, address `usbcam.local` (or the IP), port `23`
-3. Set the baud rate in **menuconfig** (`115200` for GRBL). The PC can't change it over TCP.
+3. Set the baud rate in **menuconfig** (default `460800`; classic GRBL boards often use `115200`). It must match the controller, and the PC can't change it over TCP.
 
 ### Things to know
 
@@ -330,13 +332,13 @@ print(port.read(200).decode(errors="replace"))
   "http_clients": 2,
   "camera": {
     "connected": true, "streaming": true,
-    "width": 640, "height": 480,
+    "width": 1280, "height": 720,
     "fps_requested": 15.0, "fps": 14.9,
     "frames": 53210, "dropped": 3
   },
   "serial": {
     "connected": true, "vid": "1A86", "pid": "7523", "usb_addr": 3,
-    "tcp_port": 23, "tcp_clients": 1, "baud": 115200,
+    "tcp_port": 23, "tcp_clients": 1, "baud": 460800,
     "bytes_to_tcp": 18234, "bytes_to_usb": 912, "bytes_dropped": 0
   }
 }

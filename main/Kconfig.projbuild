@@ -27,11 +27,11 @@ menu "USB Cam + Serial Bridge"
     menu "Camera (UVC / MJPEG)"
         config BRIDGE_CAM_WIDTH
             int "Preferred width"
-            default 640
+            default 1280
 
         config BRIDGE_CAM_HEIGHT
             int "Preferred height"
-            default 480
+            default 720
 
         config BRIDGE_CAM_FPS
             int "Preferred FPS (0 = camera default)"
@@ -66,7 +66,7 @@ menu "USB Cam + Serial Bridge"
 
         config BRIDGE_SERIAL_BAUD
             int "Baud rate (line coding sent to the device)"
-            default 115200
+            default 460800
 
         config BRIDGE_SERIAL_DTR
             bool "Assert DTR after opening"

@@ -1,5 +1,7 @@
 # ESP32-S3 USB Cam + Serial Bridge
 
+> **Designed for the Atomstack P1 laser.** The defaults (460800 baud, CH340 serial, 1280×720 camera) match it. Other GRBL-style lasers work too, but you need to **change the baud rate** to match your controller (many use 115200). Set it in `idf.py menuconfig` → *USB Cam + Serial Bridge → Serial → Baud rate*.
+
 ESP-IDF firmware that turns an ESP32-S3 into a USB host for:
 
 | USB device | Exposed on the network as |
