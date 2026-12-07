@@ -101,7 +101,7 @@ Open **"USB Cam + Serial Bridge"**. Move with the arrow keys, select with Enter,
 |---|---|---|
 | Wi-Fi SSID | *(empty)* | Network to join. **If empty, the board opens its own access point.** |
 | Wi-Fi password | *(empty)* | Empty = open network. |
-| Hostname | `usbcam` | DHCP hostname and mDNS name (`usbcam.local`). Also the SSID in access point mode. |
+| Hostname | `usbbridge` | DHCP hostname and mDNS name (`usbbridge.local`). Also the SSID in access point mode. |
 | Fallback AP password | `usbbridge` | Password of that access point. Less than 8 characters = open AP. |
 
 ### Camera
@@ -180,7 +180,7 @@ I wifi: Connecting to "MyNetwork"
 I usb_host: USB host running (hub support enabled)
 I http: HTTP server on port 80
 I serial: Serial TCP server on port 23 (raw)
-I main: Running. Stream: http://usbcam.local:80/stream  Serial: usbcam.local:23
+I main: Running. Stream: http://usbbridge.local:80/stream  Serial: usbbridge.local:23
 I wifi: Got IP 192.168.1.42
 ```
 
@@ -199,9 +199,9 @@ I serial: Serial device ready (460800 baud)
 You can plug and unplug devices at any time and in any order. The firmware picks them up again automatically.
 
 **Finding the board on the network:**
-- `http://usbcam.local/`. mDNS works out of the box on macOS, Linux (Avahi) and Windows 10+.
+- `http://usbbridge.local/`. mDNS works out of the box on macOS, Linux (Avahi) and Windows 10+.
 - If mDNS doesn't resolve, use the IP from the `Got IP` log line or from your router's DHCP list.
-- In access point mode (no SSID configured), join the Wi-Fi `usbcam` with password `usbbridge` and open `http://192.168.4.1/`.
+- In access point mode (no SSID configured), join the Wi-Fi `usbbridge` with password `usbbridge` and open `http://192.168.4.1/`.
 
 ### Status LED
 
@@ -236,10 +236,10 @@ Examples:
 
 | URL | Returns |
 |---|---|
-| `http://usbcam.local/` | Viewer page: live image, links, status that refreshes every 2 s |
-| `http://usbcam.local/stream` (alias `/mjpeg`) | Continuous MJPEG stream (`multipart/x-mixed-replace`) |
-| `http://usbcam.local/snapshot` (aliases `/snapshot.jpg`, `/capture`) | The newest single JPEG |
-| `http://usbcam.local/status` | JSON status, see [section 9](#9-status-endpoint-reference) |
+| `http://usbbridge.local/` | Viewer page: live image, links, status that refreshes every 2 s |
+| `http://usbbridge.local/stream` (alias `/mjpeg`) | Continuous MJPEG stream (`multipart/x-mixed-replace`) |
+| `http://usbbridge.local/snapshot` (aliases `/snapshot.jpg`, `/capture`) | The newest single JPEG |
+| `http://usbbridge.local/status` | JSON status, see [section 9](#9-status-endpoint-reference) |
 
 Every stream viewer gets frames at its own pace. A slow viewer skips frames and doesn't slow down other viewers.
 
@@ -247,26 +247,26 @@ Every stream viewer gets frames at its own pace. A slow viewer skips frames and 
 
 ```bash
 # watch
-ffplay -fflags nobuffer http://usbcam.local/stream
-vlc http://usbcam.local/stream
+ffplay -fflags nobuffer http://usbbridge.local/stream
+vlc http://usbbridge.local/stream
 
 # record to a file (re-encodes to H.264)
-ffmpeg -i http://usbcam.local/stream -c:v libx264 -preset veryfast out.mp4
+ffmpeg -i http://usbbridge.local/stream -c:v libx264 -preset veryfast out.mp4
 
 # save the MJPEG data unchanged (no re-encoding)
-ffmpeg -i http://usbcam.local/stream -c copy out.mkv
+ffmpeg -i http://usbbridge.local/stream -c copy out.mkv
 
 # one picture
-curl -o shot.jpg http://usbcam.local/snapshot
+curl -o shot.jpg http://usbbridge.local/snapshot
 
 # time-lapse: one picture every 10 s
-while true; do curl -s -o "tl_$(date +%s).jpg" http://usbcam.local/snapshot; sleep 10; done
+while true; do curl -s -o "tl_$(date +%s).jpg" http://usbbridge.local/snapshot; sleep 10; done
 ```
 
 ### Using it in other software
 
-- **Browser / HTML:** `<img src="http://usbcam.local/stream">`
-- **OctoPrint / Mainsail / Fluidd:** stream URL `http://usbcam.local/stream`, snapshot URL `http://usbcam.local/snapshot`
+- **Browser / HTML:** `<img src="http://usbbridge.local/stream">`
+- **OctoPrint / Mainsail / Fluidd:** stream URL `http://usbbridge.local/stream`, snapshot URL `http://usbbridge.local/snapshot`
 - **Home Assistant:** use the *MJPEG IP Camera* integration with the same two URLs
 - **LightBurn:** its camera feature needs a local USB camera. A network MJPEG stream needs a third-party virtual-webcam tool on the PC.
 
@@ -284,18 +284,18 @@ The serial device is available as a TCP socket on port 23. Bytes are passed thro
 ### Quick test
 
 ```bash
-nc usbcam.local 23              # Linux / macOS / WSL
+nc usbbridge.local 23              # Linux / macOS / WSL
 ```
 For GRBL controllers, type `$I` and press Enter: you should get the firmware version. `?` returns the status report.
 
-On Windows, use **PuTTY**: connection type **Raw**, host `usbcam.local`, port `23`. (For connection type *Telnet*, enable telnet mode in the firmware.)
+On Windows, use **PuTTY**: connection type **Raw**, host `usbbridge.local`, port `23`. (For connection type *Telnet*, enable telnet mode in the firmware.)
 
 ### Virtual serial port on Linux / macOS
 
 Programs that expect a serial device file can use a virtual port created with `socat`:
 
 ```bash
-socat -d -d pty,link=$HOME/ttyNET0,raw,echo=0 tcp:usbcam.local:23
+socat -d -d pty,link=$HOME/ttyNET0,raw,echo=0 tcp:usbbridge.local:23
 # the program then opens ~/ttyNET0. The baud rate set in the program is ignored.
 ```
 
@@ -303,7 +303,7 @@ socat -d -d pty,link=$HOME/ttyNET0,raw,echo=0 tcp:usbcam.local:23
 
 ```python
 import serial
-port = serial.serial_for_url("socket://usbcam.local:23", timeout=1)
+port = serial.serial_for_url("socket://usbbridge.local:23", timeout=1)
 port.write(b"$I\n")
 print(port.read(200).decode(errors="replace"))
 ```
@@ -311,7 +311,7 @@ print(port.read(200).decode(errors="replace"))
 ### LightBurn (GRBL laser)
 
 1. **Devices → Create Manually → GRBL**
-2. Connection type **Ethernet/TCP**, address `usbcam.local` (or the IP), port `23`
+2. Connection type **Ethernet/TCP**, address `usbbridge.local` (or the IP), port `23`
 3. Set the baud rate in **menuconfig** (default `460800`; classic GRBL boards often use `115200`). It must match the controller, and the PC can't change it over TCP.
 
 ### Things to know
@@ -373,7 +373,7 @@ print(port.read(200).decode(errors="replace"))
 | Serial connected but no data | Wrong baud rate (CH340 devices). Some devices need DTR enabled. |
 | Garbled characters in `telnet` | Enable *Telnet mode*, or use `nc` / PuTTY *Raw*. |
 | `ERROR: too many clients` on the TCP port | Raise **Max. simultaneous TCP clients**, or close old connections. |
-| `usbcam.local` does not resolve | Use the IP address. On Linux, install `avahi-daemon` / `libnss-mdns`. |
+| `usbbridge.local` does not resolve | Use the IP address. On Linux, install `avahi-daemon` / `libnss-mdns`. |
 
 Watching the log (`idf.py -p <port> monitor`) is the fastest way to diagnose a problem. Every connect, disconnect and error is logged.
 

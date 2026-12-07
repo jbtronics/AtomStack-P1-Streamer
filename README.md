@@ -23,7 +23,7 @@ idf.py menuconfig        # "USB Cam + Serial Bridge" -> Wi-Fi SSID/password etc.
 idf.py build flash monitor
 ```
 
-If no SSID is set, the board starts its own access point (`usbcam` / `usbbridge`, http://192.168.4.1).
+If no SSID is set, the board starts its own access point (`usbbridge` / `usbbridge`, http://192.168.4.1).
 
 ### Important `menuconfig` / `sdkconfig.defaults` points
 - **PSRAM** is required. The defaults use **Octal PSRAM** (N8R8/N16R8 modules). For Quad-PSRAM modules (e.g. N8R2), change `CONFIG_SPIRAM_MODE_OCT` to `CONFIG_SPIRAM_MODE_QUAD`.
@@ -34,14 +34,14 @@ If no SSID is set, the board starts its own access point (`usbcam` / `usbbridge`
 
 ```bash
 # video
-open http://usbcam.local/            # viewer + status
-ffplay http://usbcam.local/stream
-curl -o shot.jpg http://usbcam.local/snapshot
-curl http://usbcam.local/status      # JSON
+open http://usbbridge.local/            # viewer + status
+ffplay http://usbbridge.local/stream
+curl -o shot.jpg http://usbbridge.local/snapshot
+curl http://usbbridge.local/status      # JSON
 
 # serial
-nc usbcam.local 23
-socat -d pty,link=/tmp/ttyLaser,raw,echo=0 tcp:usbcam.local:23   # virtual local serial port
+nc usbbridge.local 23
+socat -d pty,link=/tmp/ttyLaser,raw,echo=0 tcp:usbbridge.local:23   # virtual local serial port
 ```
 LightBurn / OctoPrint and similar tools can use the raw TCP port directly. To use a plain `telnet` client instead, enable *Telnet mode*. It filters out telnet protocol bytes.
 

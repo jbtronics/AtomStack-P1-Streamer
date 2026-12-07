@@ -13,7 +13,7 @@ menu "USB Cam + Serial Bridge"
 
         config BRIDGE_HOSTNAME
             string "Hostname (DHCP + mDNS)"
-            default "usbcam"
+            default "usbbridge"
             help
                 Device is reachable as <hostname>.local via mDNS.
 
