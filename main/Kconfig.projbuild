@@ -111,4 +111,13 @@ menu "USB Cam + Serial Bridge"
             default 24
     endmenu
 
+    menu "Firmware update (OTA)"
+        config BRIDGE_OTA_PASSWORD
+            string "Update password (HTTP Basic auth, user: admin)"
+            default "usbbridge"
+            help
+                Protects http://<host>/update. Leave empty to disable the check
+                (anyone on the network could then replace the firmware).
+    endmenu
+
 endmenu

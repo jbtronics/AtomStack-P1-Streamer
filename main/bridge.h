@@ -84,3 +84,8 @@ typedef struct {
 
 esp_err_t serial_bridge_start(void);
 void serial_get_status(serial_status_t *st);
+
+/* ---------- ota.c ---------- */
+void ota_start(void);
+esp_err_t ota_receive(int fd, size_t len, const uint8_t *pre, size_t pre_len, const char **msg);
+void ota_restart_soon(void);

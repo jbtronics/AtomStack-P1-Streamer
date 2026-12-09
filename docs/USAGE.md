@@ -328,6 +328,7 @@ print(port.read(200).decode(errors="replace"))
 ```json
 {
   "ip": "192.168.1.42",
+  "version": "a1b2c3d",
   "uptime_s": 3605,
   "http_clients": 2,
   "camera": {
@@ -354,6 +355,27 @@ print(port.read(200).decode(errors="replace"))
 | `serial.bytes_to_usb` | Bytes from TCP clients that were written to the device |
 | `serial.bytes_dropped` | Device→TCP: receive buffer overflow (16 KiB). TCP→device: no device connected or write timeout |
 
+## 9a. Firmware updates (OTA)
+
+After the first USB flash you can update over Wi-Fi:
+
+1. Build as usual (`idf.py build`).
+2. Open `http://usbbridge.local/update`, log in (user `admin`, password from *Firmware update (OTA) → Update password*, default `usbbridge`), pick `build/usb_cam_serial_bridge.bin` and press *Upload*.
+3. The board reboots after about a second and the page reloads.
+
+Or from the command line:
+
+```bash
+curl -u admin:usbbridge --data-binary @build/usb_cam_serial_bridge.bin http://usbbridge.local/update
+```
+
+Things to know:
+- **The first OTA-capable firmware must be flashed over USB**, because it changes the partition table (two 1.7 MB app slots instead of one). Run `idf.py erase-flash flash` or a normal `flash` once.
+- **Updates are refused while a serial client (e.g. LightBurn) is connected**, so a running job is never interrupted. Disconnect first, or append `?force=1` to the URL.
+- **Automatic rollback:** a new image is confirmed after Wi-Fi is up and it has run 10 s. If it crashes or never gets online, the next reset boots the previous firmware.
+- Your settings live in the firmware image itself, so an OTA image built with a different `sdkconfig` changes them.
+- Set an empty password to disable the login check. Don't do that on a network you don't trust, because anyone could then replace the firmware.
+
 ## 10. Troubleshooting
 
 | Symptom | Cause / fix |
@@ -379,4 +401,4 @@ Watching the log (`idf.py -p <port> monitor`) is the fastest way to diagnose a p
 
 ## 11. Security
 
-The firmware has **no authentication and no encryption**. Anyone on the same network can watch the camera and send commands to the serial device. For a laser or another machine, that means they could start a job. Use it only on a trusted network. Don't expose ports 80 or 23 to the internet. For remote access, use a VPN (e.g. WireGuard or Tailscale on your router).
+Only the firmware update page is password protected (HTTP Basic, sent unencrypted). Everything else has **no authentication and no encryption**. Anyone on the same network can watch the camera and send commands to the serial device. For a laser or another machine, that means they could start a job. Use it only on a trusted network. Don't expose ports 80 or 23 to the internet. For remote access, use a VPN (e.g. WireGuard or Tailscale on your router).

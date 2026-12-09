@@ -50,6 +50,9 @@ LightBurn / OctoPrint and similar tools can use the raw TCP port directly. To us
 - Serial: TCP port, baud rate (sent as CDC line coding), DTR/RTS, telnet mode, optional VID/PID filter, max. TCP clients (the device output is sent to all clients)
 - Status LED: on/off, data GPIO (48 on most DevKitC boards, 38 on DevKitC v1.1), brightness
 
+## Firmware update (OTA)
+After the first USB flash, upload new builds at `http://usbbridge.local/update` (user `admin`, password set in menuconfig, default `usbbridge`), or `curl -u admin:usbbridge --data-binary @build/usb_cam_serial_bridge.bin http://usbbridge.local/update`. A new image rolls back automatically if it fails to come up. Updates are refused while a serial client is connected. Details: [docs/USAGE.md](docs/USAGE.md#9a-firmware-updates-ota).
+
 ## Status LED
 The color shows the USB devices: 🔴 none · 🔵 camera · 🟡 serial · 🟢 both. The pattern shows the network: steady = Wi-Fi connected, blinking = connecting, short dark blink every 2 s = own access point. A white flash means serial traffic. See [docs/USAGE.md](docs/USAGE.md#status-led).
 
